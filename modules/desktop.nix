@@ -17,10 +17,17 @@
 	};
 
 	environment.systemPackages = with pkgs; [
+		# Re-pair the MX Anywhere 3 after it forgets this machine (alias: mouseconnect)
+		(writeShellApplication {
+			name = "mx-mouse-repair";
+			runtimeInputs = [ config.hardware.bluetooth.package util-linux gnugrep gawk coreutils ];
+			bashOptions = [ "nounset" ];
+			text = builtins.readFile ../scripts/mouseconnect.sh;
+		})
 		kitty
 		hyprcursor
 		adwaita-icon-theme
-		brave
+		(brave.override { commandLineArgs = "--enable-unsafe-webgpu"; })
 		terraform
 		pulsemixer
 		hyprpaper
@@ -176,7 +183,7 @@
 	stylix.enable = true;
 	stylix.enableReleaseChecks = false;
 	stylix.polarity = "dark";
-	stylix.image = ./wall/w6.jpg;
+	stylix.image = ./wall/w8.jpg;
 	stylix.fonts.sansSerif = {
 		package = pkgs.nerd-fonts.jetbrains-mono;
 		name = "JetBrainsMono Nerd Font Mono";	
@@ -184,7 +191,7 @@
 	stylix.opacity.terminal = 0.8;
 	stylix.targets.chromium.enable = true;
 	stylix.targets.plymouth.enable = false;
-	stylix.base16Scheme = "${pkgs.base16-schemes}/share/themes/twilight.yaml";
+	stylix.base16Scheme = "${pkgs.base16-schemes}/share/themes/hardhacker.yaml";
 
 	# networking.firewall.allowedTCPPorts = [ ];
 	programs.bash.interactiveShellInit = ''
@@ -309,6 +316,7 @@
 
 				"pulseaudio" = {
 				  format = "{icon} {volume}%";
+				  format-muted = "󰝟 muted";
 				  format-icons = { default = [ "󰕿" "󰖀" "󰕾" ]; };
 				  scroll-step = 5;
 				};
@@ -338,14 +346,22 @@
 			enable = true;
 			settings = {
 				confirm_os_window_close = 0;
+				remember_window_size = "no";
 				allow_remote_control = "yes";
 				listen_on = "unix:/tmp/kitty-{kitty_pid}";
+				# Plain-click links wait this long to rule out a double-click; we don't use double-click.
+				# Too low (e.g. 0.05) and a normal press/release no longer counts as a click.
+				click_interval = "0.2";
 			};
 			keybindings = {
 				"ctrl+shift+left" = "no_op";
 				"ctrl+shift+right" = "no_op";
 				"ctrl+backspace" = "send_text all \\x17";
 			};
+			# Alt+click opens links on press, skipping the click_interval wait (also works inside TUIs).
+			extraConfig = ''
+				mouse_map alt+left press ungrabbed,grabbed mouse_click_url
+			'';
 		};
 		
 		systemd.user.services.sentry-mode = {
@@ -501,95 +517,94 @@
 
 		wayland.windowManager.hyprland = {
 			enable = true;
-			configType = "hyprlang";
+			# Hyprland 0.57+ only reads Lua configs (hyprland.lua). Stylix writes its
+			# colors into settings.config (hl.config); everything else is below.
+			configType = "lua";
 			# same nixpkgs package the system installs; keeps onChange auto-reload working.
 			# portal stays with the NixOS programs.hyprland module.
 			package = pkgs.hyprland;
 			portalPackage = null;
-			settings = {
-				disable_logs = false;
-				monitor = [
-					",preferred,auto,1"
-				# "HEADLESS-1,2560x1600,0x0,1"
-				# "HDMI-A-2,2560x1600,0x0,1"
-				];
-				exec-once = [
-				"dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP"
-				"hyprpaper"
-				"nm-applet --indicator"
-				"hypridle > /tmp/hypridle.log 2>&1"
-				"hyprsunset"
-				"mako"
-				 ];
-				bind = [
-					"ALT_R, T, exec, kitty"
-					"ALT_R SHIFT, T, exec, kitty-cwd"
-					"ALT_R, B, exec, brave"
-					"ALT_R SHIFT, B, exec, brave-origin"
-					"CTRL ALT, C, exec, wtype -M ctrl -k c -m ctrl"
-					"CTRL ALT, S, exec, screenshot"
-					"ALT_R SHIFT, Q, killactive,"
-					"ALT_R, H, movefocus, l"
-					"ALT_R, L, movefocus, r"
-					"ALT_R, K, movefocus, u"
-					"ALT_R, J, movefocus, d"
-					"ALT_R SHIFT, H, movewindow, l"
-					"ALT_R SHIFT, L, movewindow, r"
-					"ALT_R SHIFT, K, movewindow, u"
-					"ALT_R SHIFT, J, movewindow, d"
-					"ALT_R, A, workspace, 1"
-					"ALT_R, S, workspace, 2"
-					"ALT_R, D, workspace, 3"
-					"ALT_R, F, workspace, 4"
-					"ALT_R, G, workspace, 5"
-					"ALT_R SHIFT, A, movetoworkspace, 1"
-					"ALT_R SHIFT, S, movetoworkspace, 2"
-					"ALT_R SHIFT, D, movetoworkspace, 3"
-					"ALT_R SHIFT, F, movetoworkspace, 4"
-					"ALT_R SHIFT, G, movetoworkspace, 5"
-					"ALT_R, Space, togglefloating,"
-					"ALT_R, Tab, pin,"
-					"ALT_R, Return, fullscreen, 1"
-					"ALT_L SHIFT, L, exec, hyprlock"
-					# "ALT_R, O, resizeactive, -50 0"
-					# "ALT_R, P, resizeactive, 50 0"
-					# "ALT_R SHIFT, O, resizeactive, 0 -50"
-					# "ALT_R SHIFT, P, resizeactive, 0 50"
-					"ALT_R, R, exec, fuzzel"
-					"ALT_R, M, cyclenext,"
-					"ALT_R, N, cyclenext, prev"
-					", XF86AudioRaiseVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+"
-					", XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-					", XF86AudioMute, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-					"SHIFT, XF86AudioRaiseVolume, exec, brightnessctl set 5%+"
-					"SHIFT, XF86AudioLowerVolume, exec, brightnessctl set 5%-"
-					"SHIFT, XF86AudioMute, exec, pgrep hyprsunset && pkill hyprsunset || hyprsunset -t 2000"
-					"CTRL, XF86AudioRaiseVolume, exec, t=$(cat /tmp/hyprsunset_temp 2>/dev/null || echo 6000); t=$((t+200)); [ $t -gt 20000 ] && t=20000; echo $t > /tmp/hyprsunset_temp; hyprctl hyprsunset temperature $t"
-					"CTRL, XF86AudioLowerVolume, exec, t=$(cat /tmp/hyprsunset_temp 2>/dev/null || echo 6000); t=$((t-200)); [ $t -lt 1000 ] && t=1000; echo $t > /tmp/hyprsunset_temp; hyprctl hyprsunset temperature $t"
-				];
+			extraConfig = ''
+				hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+				-- "HEADLESS-1,2560x1600,0x0,1"
+				-- "HDMI-A-2,2560x1600,0x0,1"
 
-				binde = [
-				  "ALT_R, O, resizeactive, -50 0"
-				  "ALT_R, P, resizeactive, 50 0"
-				  "ALT_R SHIFT, O, resizeactive, 0 -50"
-				  "ALT_R SHIFT, P, resizeactive, 0 50"
-				];
-				
-				bindl = [", switch:on:Lid Switch, exec, hyprlock & sentry-exec sudo systemctl suspend"];				
-				env = [ "XCURSOR_SIZE,12" "WLR_NO_HARDWARE_CURSORS,1" "XCURSOR_THEME,Adwaita" ];
-				input = {
-					accel_profile = "flat";
-				};
-				decoration = {
-					rounding = 2;
-				};
+				hl.env("XCURSOR_SIZE", "12")
+				hl.env("WLR_NO_HARDWARE_CURSORS", "1")
+				hl.env("XCURSOR_THEME", "Adwaita")
 
-				general = {
-					border_size = 2;
-					# border colors are managed by stylix
-				};
+				hl.on("hyprland.start", function()
+					hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+					hl.exec_cmd("hyprpaper")
+					hl.exec_cmd("nm-applet --indicator")
+					hl.exec_cmd("blueman-applet")
+					hl.exec_cmd("hypridle > /tmp/hypridle.log 2>&1")
+					hl.exec_cmd("hyprsunset")
+					hl.exec_cmd("mako")
+				end)
 
-			};
+				hl.config({
+					debug = { disable_logs = false },
+					input = { accel_profile = "flat" },
+					decoration = { rounding = 2 },
+					-- border colors are managed by stylix
+					general = { border_size = 2 },
+					animations = { enabled = true },
+				})
+
+				-- "minimal-2" preset (HyDE animation collection), sped up from 6 to 3
+				hl.curve("quart", { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })
+				hl.animation({ leaf = "windows",     enabled = true, speed = 3, bezier = "quart", style = "slide" })
+				hl.animation({ leaf = "border",      enabled = true, speed = 3, bezier = "quart" })
+				hl.animation({ leaf = "borderangle", enabled = true, speed = 3, bezier = "quart" })
+				hl.animation({ leaf = "fade",        enabled = true, speed = 3, bezier = "quart" })
+				hl.animation({ leaf = "workspaces",  enabled = true, speed = 3, bezier = "quart" })
+
+				local mod = "ALT_R"
+				local function exec(keys, cmd, opts) hl.bind(keys, hl.dsp.exec_cmd(cmd), opts) end
+
+				exec(mod .. " + T", "kitty")
+				exec(mod .. " + SHIFT + T", "kitty-cwd")
+				exec(mod .. " + B", "brave")
+				exec(mod .. " + SHIFT + B", "brave-origin")
+				exec("CTRL + ALT + C", "wtype -M ctrl -k c -m ctrl")
+				exec("CTRL + ALT + S", "screenshot")
+				hl.bind(mod .. " + SHIFT + Q", hl.dsp.window.close())
+
+				for key, dir in pairs({ H = "left", L = "right", K = "up", J = "down" }) do
+					hl.bind(mod .. " + " .. key, hl.dsp.focus({ direction = dir }))
+					hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ direction = dir }))
+				end
+
+				for i, key in ipairs({ "A", "S", "D", "F", "G" }) do
+					hl.bind(mod .. " + " .. key, hl.dsp.focus({ workspace = i }))
+					hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+				end
+
+				hl.bind(mod .. " + Space", hl.dsp.window.float({ action = "toggle" }))
+				hl.bind(mod .. " + Tab", hl.dsp.window.pin())
+				hl.bind(mod .. " + Return", hl.dsp.window.fullscreen({ mode = "maximized" }))
+				exec("ALT_L + SHIFT + L", "hyprlock")
+				exec(mod .. " + R", "fuzzel")
+				hl.bind(mod .. " + M", hl.dsp.window.cycle_next())
+				hl.bind(mod .. " + N", hl.dsp.window.cycle_next({ next = false }))
+
+				hl.bind(mod .. " + O", hl.dsp.window.resize({ x = -50, y = 0, relative = true }), { repeating = true })
+				hl.bind(mod .. " + P", hl.dsp.window.resize({ x = 50, y = 0, relative = true }), { repeating = true })
+				hl.bind(mod .. " + SHIFT + O", hl.dsp.window.resize({ x = 0, y = -50, relative = true }), { repeating = true })
+				hl.bind(mod .. " + SHIFT + P", hl.dsp.window.resize({ x = 0, y = 50, relative = true }), { repeating = true })
+
+				exec("XF86AudioRaiseVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+")
+				exec("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
+				exec("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")
+				exec("SHIFT + XF86AudioRaiseVolume", "brightnessctl set 5%+")
+				exec("SHIFT + XF86AudioLowerVolume", "brightnessctl set 5%-")
+				exec("SHIFT + XF86AudioMute", "pgrep hyprsunset && pkill hyprsunset || hyprsunset -t 2000")
+				exec("CTRL + XF86AudioRaiseVolume", "t=$(cat /tmp/hyprsunset_temp 2>/dev/null || echo 6000); t=$((t+200)); [ $t -gt 20000 ] && t=20000; echo $t > /tmp/hyprsunset_temp; hyprctl hyprsunset temperature $t")
+				exec("CTRL + XF86AudioLowerVolume", "t=$(cat /tmp/hyprsunset_temp 2>/dev/null || echo 6000); t=$((t-200)); [ $t -lt 1000 ] && t=1000; echo $t > /tmp/hyprsunset_temp; hyprctl hyprsunset temperature $t")
+
+				exec("switch:on:Lid Switch", "hyprlock & sentry-exec sudo systemctl suspend", { locked = true })
+			'';
 		};
 	};
 
@@ -607,7 +622,8 @@
 	programs.bash.shellAliases = {
 		sunset = "pkill hyprsunset; sleep 0.5 && setsid hyprsunset -t 2000 $1 & echo";
 		daylight = "pkill hyprsunset; echo;";
-		bup = "sudo brightnessctl set 10%+"; 
+		bup = "sudo brightnessctl set 10%+";
 		bdown = "sudo brightnessctl set 10%-";
+		mouseconnect = "mx-mouse-repair";
 	};
 }
