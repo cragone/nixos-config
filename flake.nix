@@ -54,11 +54,12 @@
 				./modules/mqtt-broker.nix
 				./modules/5gbandforce.nix
 				./modules/claude-code-router.nix
+				./modules/antigravity-cli.nix
 				./cloudflare/cf.nix
 				home-manager.nixosModules.home-manager
 				stylix.nixosModules.stylix
 				open-lock.nixosModules.default
-			];	
+			];
 		};
 		   laptop = nixpkgs.lib.nixosSystem {
                         system = "x86_64-linux";
@@ -74,11 +75,12 @@
                                 ./modules/mqtt-broker.nix
                                 ./modules/5gbandforce.nix
                                 ./modules/claude-code-router.nix
+                                ./modules/antigravity-cli.nix
                                 ./cloudflare/cf.nix
                                 home-manager.nixosModules.home-manager
                                 stylix.nixosModules.stylix
                                 open-lock.nixosModules.default
-                        ];      
+                        ];
                 };
 
 		server = nixpkgs.lib.nixosSystem {
