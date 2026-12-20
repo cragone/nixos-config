@@ -36,13 +36,18 @@ in
 	# two Pi 5s online at once will collide on this name until one is renamed.
 	networking.hostName = lib.mkForce "raspi5";
 
-	# Key-only SSH so this is reachable headlessly right after first boot,
-	# no console/passwd step needed. services.openssh.enable already comes
-	# from common.nix.
+	# Key-only SSH externally; allow password auth strictly on loopback
+	# (127.0.0.1 / ::1) so Super Matrix's browser SSH shell at
+	# control-panel-connect.charlesragone.com works while network SSH stays
+	# key-only. services.openssh.enable already comes from common.nix.
 	users.users.charlie.openssh.authorizedKeys.keys = [
 		"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIND57RuWH0zzyDNEbnAusLPVC/UOG727D5aSUOm+n2QG charlie@monotheism-dev"
 	];
 	services.openssh.settings.PasswordAuthentication = false;
+	services.openssh.extraConfig = ''
+		Match Address 127.0.0.1,::1
+			PasswordAuthentication yes
+	'';
 
 	# Hosts control-panel (see CONTROL-PANEL.md in the monotheism repo) as
 	# a dedicated kiosk appliance: a touchscreen attached to this Pi shows
@@ -50,7 +55,7 @@ in
 	# at all -- that's its only job, so everything runs natively (no
 	# k3s/Docker) for minimum latency.
 	environment.systemPackages = with pkgs; [
-		webhook cloudflared bun
+		webhook bun
 		cargo rustc pkg-config
 		fontconfig.dev freetype.dev libxkbcommon.dev wayland.dev mesa
 	];
@@ -108,24 +113,9 @@ in
 	# hooks.json.
 	systemd.services.cage-tty1.serviceConfig.EnvironmentFile = "/home/charlie/.vecna-kiosk-env";
 
-	# Config/credentials live under charlie's home (created via
-	# `cloudflared tunnel login/create/route dns`), so this runs as charlie,
-	# not root.
-	systemd.services.cloudflared-tunnel = {
-		description = "Cloudflare Tunnel (raspi5)";
-		after = [ "network-online.target" ];
-		wants = [ "network-online.target" ];
-		wantedBy = [ "multi-user.target" ];
-		serviceConfig = {
-			User = "charlie";
-			ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --config /home/charlie/.cloudflared/config.yml run";
-			Restart = "on-failure";
-			RestartSec = "5s";
-		};
-	};
-
 	# Token-gated deploy webhook for CI (see CONTROL-PANEL.md +
-	# monotheism/control-panel/scripts/hooks.json). Lets control-panel's own
+	# monotheism/control-panel/scripts/hooks.json). Reached via Super Matrix
+	# relay (deploy-control-panel.charlesragone.com) — Cloudflare Tunnel removed.
 	# production.yml trigger a deploy without SSH access to this box.
 	systemd.services.control-panel-deploy-webhook = {
 		description = "control-panel deploy webhook";
@@ -198,10 +188,6 @@ in
 			commands = [
 				{
 					command = "/run/current-system/sw/bin/systemctl restart cage-tty1";
-					options = [ "NOPASSWD" ];
-				}
-				{
-					command = "/run/current-system/sw/bin/systemctl restart cloudflared-tunnel";
 					options = [ "NOPASSWD" ];
 				}
 				{
