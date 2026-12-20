@@ -175,6 +175,18 @@ in
 		};
 	};
 
+	# Super Matrix relay (github:canavan-a/super-matrix): dials out to
+	# https://supermatrix.charlesragone.com over QUIC (443/udp) with WebSocket
+	# fallback. Token lives at /home/charlie/.supermatrix-relay-token (never
+	# committed); ConditionPathExists keeps freshly flashed SD images clean
+	# until a relay token is placed there.
+	services.supermatrix-relay = {
+		enable = true;
+		serverUrl = "https://supermatrix.charlesragone.com";
+		tokenFile = "/home/charlie/.supermatrix-relay-token";
+	};
+	systemd.services.supermatrix-relay.unitConfig.ConditionPathExists = "/home/charlie/.supermatrix-relay-token";
+
 	# charlie already has full sudo (wheel, from common.nix) but needs it
 	# *passwordless* for a few specific things: restarting the kiosk session
 	# after a deploy, and restarting the tunnel/webhook services, since the
@@ -194,6 +206,10 @@ in
 				}
 				{
 					command = "/run/current-system/sw/bin/systemctl restart control-panel-deploy-webhook";
+					options = [ "NOPASSWD" ];
+				}
+				{
+					command = "/run/current-system/sw/bin/systemctl restart supermatrix-relay";
 					options = [ "NOPASSWD" ];
 				}
 			];
