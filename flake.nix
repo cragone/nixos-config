@@ -22,10 +22,14 @@
 		url = "github:canavan-a/horus-33";
 		inputs.nixpkgs.follows = "nixpkgs";
 	};
+	super-matrix = {
+		url = "github:canavan-a/super-matrix";
+		inputs.nixpkgs.follows = "nixpkgs";
+	};
   };
 
 
-  outputs = { self, nixpkgs, home-manager, stylix, home-server, open-lock, fleetman, nixpkgs-unstable, horus-33, ... } @ inputs:
+  outputs = { self, nixpkgs, home-manager, stylix, home-server, open-lock, fleetman, nixpkgs-unstable, horus-33, super-matrix, ... } @ inputs:
   	let 
   	unstable = import nixpkgs-unstable {
   		system = "x86_64-linux";
@@ -106,7 +110,15 @@
 			system = "x86_64-linux";
 			modules = serverBase ++ [
 				# hardware configuration file here
-				
+				super-matrix.nixosModules.relay
+				{
+					services.supermatrix-relay = {
+						enable = true;
+						serverUrl = "https://supermatrix.charlesragone.com";
+						tokenFile = "/home/charlie/.supermatrix-relay-token";
+					};
+					systemd.services.supermatrix-relay.unitConfig.ConditionPathExists = "/home/charlie/.supermatrix-relay-token";
+				}
 			];
 		};
 
@@ -150,6 +162,7 @@
 				./modules/dir.nix
 				./modules/micro.nix
 				./modules/raspi5.nix
+				super-matrix.nixosModules.relay
 				home-manager.nixosModules.home-manager
 			];
 		};
