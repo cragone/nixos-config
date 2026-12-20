@@ -118,6 +118,10 @@
 						tokenFile = "/home/charlie/.supermatrix-relay-token";
 					};
 					systemd.services.supermatrix-relay.unitConfig.ConditionPathExists = "/home/charlie/.supermatrix-relay-token";
+					services.openssh.extraConfig = ''
+						Match Address 127.0.0.1,::1
+							PasswordAuthentication yes
+					'';
 				}
 			];
 		};
