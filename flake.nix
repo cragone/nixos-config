@@ -106,9 +106,10 @@
 			];
 		};
 
-		bwServer = nixpkgs.lib.nixosSystem {
+		webserver = nixpkgs.lib.nixosSystem {
 			system = "x86_64-linux";
 			modules = serverBase ++ [
+				./hardware-configuration-webserver.nix
 				# hardware configuration file here
 				super-matrix.nixosModules.relay
 				{
@@ -179,6 +180,17 @@
 		};
 
 	};
-	packages.x86_64-linux.installer-iso = self.nixosConfigurations.installer.config.system.build.isoImage;
+	# Interactive installer: nix build .#installer-iso
+	# Hands-off per-host installer: nix build .#installer-<host>  (e.g. installer-webserver)
+	packages.x86_64-linux = {
+		installer-iso = self.nixosConfigurations.installer.config.system.build.isoImage;
+	} // builtins.listToAttrs (map (h: {
+		name = "installer-${h}";
+		value = (nixpkgs.lib.nixosSystem {
+			system = "x86_64-linux";
+			specialArgs = { inherit self; };
+			modules = [ ./modules/installer-iso.nix { installer.host = h; } ];
+		}).config.system.build.isoImage;
+	}) [ "desktop" "laptop" "server" "homeServer" "neo" "wrx" "webserver" ]);
   };
 }
