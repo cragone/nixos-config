@@ -101,10 +101,20 @@ nixos-install --no-root-passwd --flake "path:$WORK#$HOST"
 echo "root:$PW" | nixos-enter --root /mnt -c chpasswd
 echo "charlie:$PW" | nixos-enter --root /mnt -c chpasswd
 mkdir -p /mnt/home/charlie
-cp -r "$WORK" /mnt/home/charlie/nixos-config
+# Leave a real git checkout with this machine's generated hardware config
+# committed locally, so later `nixos-rebuild --flake` uses the right file.
+REPO=/mnt/home/charlie/nixos-config
+if git clone -q https://github.com/cragone/nixos-config "$REPO" 2>/dev/null; then
+  cp "$WORK/hardware-configuration-$HW.nix" "$REPO/"
+  git -C "$REPO" add -A
+  git -C "$REPO" -c user.name=autoinstall -c user.email=autoinstall@localhost \
+    commit -qm "Add generated hardware config for $HOST" || true
+else
+  cp -r "$WORK" "$REPO"
+fi
 printf '%s\n' "$PW" > /mnt/home/charlie/FIRST-PASSWORD.txt
 chmod 600 /mnt/home/charlie/FIRST-PASSWORD.txt
-nixos-enter --root /mnt -c 'chown -R charlie:users /home/charlie'
+nixos-enter --root /mnt -c 'chown -R charlie:users /home/charlie && su charlie -c "git config --global --add safe.directory /home/charlie/nixos-config"' || true
 
 echo
 echo "=============================================="
