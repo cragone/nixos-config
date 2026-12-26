@@ -147,6 +147,13 @@
 			];
 		};
 
+		# Bootable installer ISO: nix build .#installer-iso, then boot and run `autoinstall`.
+		installer = nixpkgs.lib.nixosSystem {
+			system = "x86_64-linux";
+			specialArgs = { inherit self; };
+			modules = [ ./modules/installer-iso.nix ];
+		};
+
 		# Generic, reusable Pi 5 host: build once, `dd` the resulting sdImage
 		# to as many Pi 5 boards/SD cards as you want. Built against
 		# nixpkgs-unstable rather than our usual nixpkgs (26.05) because Pi 5
@@ -172,5 +179,6 @@
 		};
 
 	};
+	packages.x86_64-linux.installer-iso = self.nixosConfigurations.installer.config.system.build.isoImage;
   };
 }
