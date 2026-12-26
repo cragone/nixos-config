@@ -161,7 +161,7 @@
   # `cloudflared tunnel login/create/route dns`), so this runs as charlie,
   # not root.
   systemd.services.cloudflared-tunnel = {
-    description = "Cloudflare Tunnel (bw-server)";
+    description = "Cloudflare Tunnel (webserver)";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];

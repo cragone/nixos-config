@@ -3,7 +3,7 @@ let
 	# Just the agent half of super-argus's nixosModules.default -- that
 	# module bundles a full local Argus *server* too, which we don't want
 	# here (logs ship to the existing one at https://argus.charlesragone.com
-	# on bw-server instead). buildGoModule rather than an ad-hoc `cargo
+	# on webserver instead). buildGoModule rather than an ad-hoc `cargo
 	# build`-style activation script since this code changes rarely, unlike
 	# the actively-developed kiosk.
 	argusAgent = pkgs.buildGoModule {
