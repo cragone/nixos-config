@@ -73,7 +73,6 @@
 		neovim
 		git
 		gh
-		cloudflared
 		age
 		tmux
 		ripgrep

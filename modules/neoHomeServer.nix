@@ -74,8 +74,8 @@ in
 
 	# open-lock web controller. mqtt-broker.nix already runs a local anonymous
 	# mosquitto on :1883, so don't let this module manage its own broker — just
-	# point at localhost. UI + lock API are served on :8080 (front it with the
-	# Cloudflare tunnel; auth stays at Cloudflare Access).
+	# point at localhost. UI + lock API are served on :8080 (publish it through
+	# Super Matrix, which handles auth).
 	services.open-lock = {
 		enable = true;
 		manageBroker = false;

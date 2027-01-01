@@ -113,7 +113,6 @@
   #  vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
   #  wget
     webhook
-    cloudflared
     git
   ];
 
@@ -129,16 +128,12 @@
 
   # Enable the OpenSSH daemon.
   services.openssh.enable = true;
-  # Key-only login: this host's SSH is reachable over a Cloudflare Tunnel
-  # from the public internet, so password auth is off to rule out
-  # brute-forcing from anywhere on the internet.
+  # Key-only login.
   services.openssh.settings.PasswordAuthentication = false;
 
   # Belt-and-suspenders beyond key-only auth above: don't let the openssh
   # module open port 22 globally, and only accept it from the home LAN
   # subnet instead — regardless of what the router does or doesn't forward.
-  # This doesn't affect the Cloudflare Tunnel, which connects to SSH over
-  # loopback (127.0.0.1), not through this external-facing rule.
   services.openssh.openFirewall = false;
   networking.firewall.extraCommands = ''
     iptables -A nixos-fw -p tcp --dport 22 -s 192.168.1.0/24 -j nixos-fw-accept
@@ -153,24 +148,6 @@
   services.k3s = {
     enable = true;
     role = "server";
-  };
-
-  # Cloudflare Tunnel: routes vecna.charlesragone.com and
-  # deploy-vecna.charlesragone.com to this host without opening any
-  # inbound port. Config/credentials live under charlie's home (created via
-  # `cloudflared tunnel login/create/route dns`), so this runs as charlie,
-  # not root.
-  systemd.services.cloudflared-tunnel = {
-    description = "Cloudflare Tunnel (webserver)";
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      User = "charlie";
-      ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --config /home/charlie/.cloudflared/config.yml run";
-      Restart = "on-failure";
-      RestartSec = "5s";
-    };
   };
 
   # Token-gated deploy webhook for CI (see VECNA.md + vecna/scripts/hooks.json).
@@ -204,7 +181,7 @@
   # few specific things: `k3s` since the deploy webhook runs unattended
   # (triggered over HTTP, no terminal to type a sudo password into) and
   # needs `k3s ctr`/`k3s kubectl` to land the deploy; and restarting the
-  # tunnel/webhook services, since editing their config/hooks files doesn't
+  # webhook service, since editing their config/hooks files doesn't
   # itself trigger a restart the way changing the unit definition would.
   security.sudo.extraRules = [
     {
@@ -212,10 +189,6 @@
       commands = [
         {
           command = "/run/current-system/sw/bin/k3s";
-          options = [ "NOPASSWD" ];
-        }
-        {
-          command = "/run/current-system/sw/bin/systemctl restart cloudflared-tunnel";
           options = [ "NOPASSWD" ];
         }
         {

@@ -115,8 +115,8 @@ in
 
 	# Token-gated deploy webhook for CI (see CONTROL-PANEL.md +
 	# monotheism/control-panel/scripts/hooks.json). Reached via Super Matrix
-	# relay (deploy-control-panel.charlesragone.com) — Cloudflare Tunnel removed.
-	# production.yml trigger a deploy without SSH access to this box.
+	# relay (deploy-control-panel.charlesragone.com).
+	# This box takes no SSH from CI.
 	systemd.services.control-panel-deploy-webhook = {
 		description = "control-panel deploy webhook";
 		after = [ "network-online.target" ];
@@ -137,8 +137,8 @@ in
 	# Ships this host's cage-tty1/control-panel-deploy-webhook journal logs,
 	# plus liveness (ActiveState/SubState), to the existing Argus server at
 	# https://argus.charlesragone.com (see ARGUS.md in monotheism, and
-	# super-argus/agent/README.md). Deliberately excludes cloudflared-tunnel --
-	# not interesting enough to track. ARGUS_API_KEY has to be minted from
+	# super-argus/agent/README.md). Only the units listed
+	# below are tracked. ARGUS_API_KEY has to be minted from
 	# the running server by an admin first; the service simply doesn't start
 	# until that file exists.
 	systemd.services.argus-agent = {
