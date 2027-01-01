@@ -59,7 +59,6 @@
 				./modules/5gbandforce.nix
 				./modules/claude-code-router.nix
 				./modules/antigravity-cli.nix
-				./cloudflare/cf.nix
 				home-manager.nixosModules.home-manager
 				stylix.nixosModules.stylix
 				open-lock.nixosModules.default
@@ -80,7 +79,6 @@
                                 ./modules/5gbandforce.nix
                                 ./modules/claude-code-router.nix
                                 ./modules/antigravity-cli.nix
-                                ./cloudflare/cf.nix
                                 home-manager.nixosModules.home-manager
                                 stylix.nixosModules.stylix
                                 open-lock.nixosModules.default
@@ -91,14 +89,12 @@
 			system = "x86_64-linux";
 			modules = serverBase ++[
 				./hardware-configuration-M70s.nix
-				./cloudflare/cf.nix
 			];	
 		};
 		homeServer = nixpkgs.lib.nixosSystem {
 			system = "x86_64-linux";
 			modules = serverBase ++ [
 				./hardware-configuration-M70s.nix
-				./cloudflare/cf.nix
 				home-server.nixosModules.default
 				{ 
 					services.home-server.streamer.enable = true;	
@@ -131,7 +127,6 @@
 			system = "x86_64-linux";
 			modules = serverBase ++ [
 				./hardware-configuration-neo.nix
-				./cloudflare/cf.nix
 				./modules/mqtt-broker.nix
 				horus-33.nixosModules.default
 				open-lock.nixosModules.default
@@ -143,7 +138,6 @@
 			system = "x86_64-linux";
 			modules = serverBase ++ [
 				./hardware-configuration-wrx.nix
-				./cloudflare/cf.nix
 				./modules/wrx80-local-ai.nix
 			];
 		};
